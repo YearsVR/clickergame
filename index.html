@@ -1,179 +1,287 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>Core Loop</title>
+<meta charset="UTF-8">
+<title>CORE LOOP</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{
+    background:#111;
+    margin:0;
+    font-family:monospace;
+}
+button{
+    cursor:pointer;
+}
+</style>
 </head>
+
 <body>
 
 <script>
+window.onload = function(){
+
 (function() {
-    const SAVE_KEY = "CORE_LOOP_SAVE_V4";
 
-    const initialState = {
-        points: 0, totalPoints: 0, totalClicks: 0, prestigeCurrency: 0, clickValue: 1,
-        buildings: {
-            cursor: { count: 0, baseCost: 15, income: 0.1, name: "Cursor" },
-            cpu: { count: 0, baseCost: 100, income: 1, name: "Fast CPU" },
-            server: { count: 0, baseCost: 1100, income: 8, name: "Server Farm" },
-            datacenter: { count: 0, baseCost: 12000, income: 47, name: "Data Center" },
-            mainframe: { count: 0, baseCost: 130000, income: 260, name: "Mainframe" },
-            quantum: { count: 0, baseCost: 1400000, income: 1100, name: "Quantum Rig" },
-            satellite: { count: 0, baseCost: 25000000, income: 7500, name: "Satellite Uplink" },
-            dyson: { count: 0, baseCost: 500000000, income: 45000, name: "Dyson Swarm" }
-        },
-        upgrades: {
-            click1: { cost: 50, owned: false, name: "Lead Mouse", desc: "2x Click Power" },
-            click2: { cost: 500, owned: false, name: "Gaming Grip", desc: "3x Click Power" },
-            click3: { cost: 5000, owned: false, name: "Neural Link", desc: "5x Click Power" },
-            click4: { cost: 50000, owned: false, name: "Quantum Clicker", desc: "10x Click Power" },
-            click5: { cost: 500000, owned: false, name: "Reality Warp", desc: "Clicks give +1% of PPS" },
-            click6: { cost: 100000000, owned: false, name: "Hyper-Click", desc: "100x Click Power" },
-            click7: { cost: 1e12, owned: false, name: "Galaxy Tap", desc: "Clicks give +5% of PPS" },
-            auto1: { cost: 250, owned: false, name: "Overclock", desc: "CPUs boost Cursors by 0.5" },
-            auto2: { cost: 1500, owned: false, name: "Fiber Optic", desc: "Servers are 2x faster" },
-            auto3: { cost: 10000, owned: false, name: "AI Manager", desc: "Global income x1.5" },
-            auto4: { cost: 75000, owned: false, name: "Liquid Cooling", desc: "CPUs are 3x faster" },
-            auto5: { cost: 1000000, owned: false, name: "Singularity", desc: "Global income x2" },
-            auto6: { cost: 50000000, owned: false, name: "Star Link", desc: "Satellites are 3x faster" },
-            auto7: { cost: 1e15, owned: false, name: "Universal Core", desc: "Global income x10" }
-        }
-    };
+const SAVE_KEY = "CORE_LOOP_SAVE_V4";
 
-    let state = JSON.parse(JSON.stringify(initialState));
+const initialState = {
+points:0,
+totalPoints:0,
+totalClicks:0,
+prestigeCurrency:0,
+clickValue:1,
 
-    const format = (num) => {
-        if (num < 1000000) return Math.floor(num).toLocaleString();
-        const suffixes = ["M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
-        const suffixNum = Math.floor(Math.log10(num) / 3) - 2;
-        return (num / Math.pow(10, (suffixNum + 2) * 3)).toFixed(2) + " " + suffixes[suffixNum];
-    };
+buildings:{
+cursor:{count:0,baseCost:15,income:0.1,name:"Cursor"},
+cpu:{count:0,baseCost:100,income:1,name:"Fast CPU"},
+server:{count:0,baseCost:1100,income:8,name:"Server Farm"},
+datacenter:{count:0,baseCost:12000,income:47,name:"Data Center"},
+mainframe:{count:0,baseCost:130000,income:260,name:"Mainframe"},
+quantum:{count:0,baseCost:1400000,income:1100,name:"Quantum Rig"},
+satellite:{count:0,baseCost:25000000,income:7500,name:"Satellite Uplink"},
+dyson:{count:0,baseCost:500000000,income:45000,name:"Dyson Swarm"}
+},
 
-    const saveGame = () => localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-    const loadGame = () => {
-        const saved = localStorage.getItem(SAVE_KEY);
-        if (saved) {
-            const loadedState = JSON.parse(saved);
-            state = { ...initialState, ...loadedState };
-        }
-    };
+upgrades:{
+click1:{cost:50,owned:false,name:"Lead Mouse",desc:"2x Click Power"},
+click2:{cost:500,owned:false,name:"Gaming Grip",desc:"3x Click Power"},
+click3:{cost:5000,owned:false,name:"Neural Link",desc:"5x Click Power"},
+click4:{cost:50000,owned:false,name:"Quantum Clicker",desc:"10x Click Power"},
+click5:{cost:500000,owned:false,name:"Reality Warp",desc:"Clicks give +1% PPS"},
+click6:{cost:100000000,owned:false,name:"Hyper Click",desc:"100x Click Power"},
+click7:{cost:1e12,owned:false,name:"Galaxy Tap",desc:"Clicks give +5% PPS"},
 
-    const getCost = (base, count) => Math.ceil(base * Math.pow(1.15, count));
+auto1:{cost:250,owned:false,name:"Overclock",desc:"CPUs boost cursors"},
+auto2:{cost:1500,owned:false,name:"Fiber Optic",desc:"Servers 2x faster"},
+auto3:{cost:10000,owned:false,name:"AI Manager",desc:"Global income x1.5"},
+auto4:{cost:75000,owned:false,name:"Liquid Cooling",desc:"CPUs 3x faster"},
+auto5:{cost:1000000,owned:false,name:"Singularity",desc:"Global income x2"},
+auto6:{cost:50000000,owned:false,name:"Star Link",desc:"Satellites 3x faster"},
+auto7:{cost:1e15,owned:false,name:"Universal Core",desc:"Global income x10"}
+}
+};
 
-    const getTotalIncome = () => {
-        let income = 0;
-        income += (state.buildings.cursor.count * state.buildings.cursor.income);
-        income += (state.buildings.cpu.count * state.buildings.cpu.income * (state.upgrades.auto4.owned ? 3 : 1));
-        income += (state.buildings.server.count * state.buildings.server.income * (state.upgrades.auto2.owned ? 2 : 1));
-        income += (state.buildings.datacenter.count * state.buildings.datacenter.income);
-        income += (state.buildings.mainframe.count * state.buildings.mainframe.income);
-        income += (state.buildings.quantum.count * state.buildings.quantum.income);
-        income += (state.buildings.satellite.count * state.buildings.satellite.income * (state.upgrades.auto6.owned ? 3 : 1));
-        income += (state.buildings.dyson.count * state.buildings.dyson.income);
-        if (state.upgrades.auto1.owned) income += (state.buildings.cpu.count * 0.5);
-        if (state.upgrades.auto3.owned) income *= 1.5;
-        if (state.upgrades.auto5.owned) income *= 2;
-        if (state.upgrades.auto7.owned) income *= 10;
-        return income * (1 + state.prestigeCurrency * 0.1);
-    };
+let state = JSON.parse(JSON.stringify(initialState));
 
-    const spawnEffect = (text, x, y, color = "#4e9af1") => {
-        const el = document.createElement('div');
-        el.innerText = text;
-        el.style.cssText = `position:fixed; left:${x}px; top:${y}px; color:${color}; font-weight:bold; pointer-events:none; z-index:10001; font-family:monospace; text-shadow:1px 1px 0 #000; transition: all 1s ease-out;`;
-        document.body.appendChild(el);
-        setTimeout(() => { el.style.top = (y-50)+"px"; el.style.opacity = 0; setTimeout(() => el.remove(), 1000); }, 10);
-    };
+function format(num){
+if(num<1000000)return Math.floor(num).toLocaleString();
+const suffix=["M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
+const i=Math.floor(Math.log10(num)/3)-2;
+return (num/Math.pow(10,(i+2)*3)).toFixed(2)+" "+suffix[i];
+}
 
-    const gameDiv = document.createElement('div');
-    gameDiv.style.cssText = "position:fixed; top:20px; right:20px; z-index:10000; background:#eee; padding:15px; border:4px solid #000; box-shadow:8px 8px 0 #000; font-family:monospace; width:340px; user-select:none;";
-    gameDiv.innerHTML = `
-        <div style="display:flex; justify-content:space-between"><b>CORE_LOOP_INFINITY.JS</b><button id="closeGame" style="cursor:pointer; border:2px solid #000; background:#ff5f5f;">X</button></div>
-        <div id="score" style="font-size:28px; font-weight:bold; background:#fff; border:3px solid #000; margin:10px 0; padding:10px; text-align:center">0</div>
-        <div id="pps" style="font-size:10px; text-align:center; margin-bottom:10px">Income: 0/s</div>
-        <button id="mainClick" style="width:100%; padding:15px; background:#4e9af1; border:3px solid #000; box-shadow: 3px 3px 0 #000; cursor:pointer; font-weight:bold; margin-bottom:10px;">CLICK</button>
-        <div id="shop" style="max-height:400px; overflow-y:auto; border-top:2px solid #000; pt:10px"></div>
-        <div style="display:flex; gap:5px; margin-top:10px">
-            <button id="prestigeBtn" style="flex:2; font-size:10px; display:none; cursor:pointer; background:#ffd700; border:2px solid #000;">Prestige (+<span id="prestigeGain">0</span> 💎)</button>
-            <button id="wipeBtn" style="flex:1; font-size:9px; background:#ff9b9b; cursor:pointer; border:2px solid #000;">Wipe</button>
-        </div>
-    `;
-    document.body.appendChild(gameDiv);
+function saveGame(){
+localStorage.setItem(SAVE_KEY,JSON.stringify(state));
+}
 
-    window.buyBuilding = (id, isMax = false) => {
-        const b = state.buildings[id];
-        let bought = 0;
-        while (state.points >= getCost(b.baseCost, b.count)) {
-            state.points -= getCost(b.baseCost, b.count);
-            b.count++;
-            bought++;
-            if (!isMax) break;
-        }
-        if (bought > 0) updateUI();
-    };
+function loadGame(){
+const saved=localStorage.getItem(SAVE_KEY);
+if(saved){
+const loaded=JSON.parse(saved);
+state={...initialState,...loaded};
+}
+}
 
-    window.buyUpgrade = (id) => {
-        const u = state.upgrades[id];
-        if (state.points >= u.cost && !u.owned) {
-            state.points -= u.cost;
-            u.owned = true;
-            updateUI();
-        }
-    };
+function getCost(base,count){
+return Math.ceil(base*Math.pow(1.15,count));
+}
 
-    window.prestige = () => {
-        const gain = Math.floor(Math.sqrt(state.totalPoints / 1e6));
-        if (gain <= 0) return alert("Need 1,000,000 total points!");
-        if (confirm(`Reset for ${gain} gems?`)) {
-            state.prestigeCurrency += gain;
-            state.points = 0; state.totalPoints = 0;
-            Object.keys(state.buildings).forEach(k => state.buildings[k].count = 0);
-            Object.keys(state.upgrades).forEach(k => state.upgrades[k].owned = false);
-            updateUI();
-        }
-    };
+function getTotalIncome(){
 
-    const updateUI = () => {
-        document.getElementById('score').innerText = format(state.points);
-        document.getElementById('pps').innerText = `Income: ${format(getTotalIncome())}/s | Gems: ${state.prestigeCurrency}`;
-        const pGain = Math.floor(Math.sqrt(state.totalPoints / 1e6));
-        document.getElementById('prestigeBtn').style.display = pGain > 0 ? "block" : "none";
-        document.getElementById('prestigeGain').innerText = pGain;
+let income=0;
 
-        let html = "";
-        for (let id in state.buildings) {
-            const b = state.buildings[id];
-            html += `<div style="border-bottom:1px solid #ccc; padding:5px 0;"><b>${b.name}</b> [${b.count}]<br>Cost: ${format(getCost(b.baseCost, b.count))} <button onclick="buyBuilding('${id}')">Buy 1</button> <button onclick="buyBuilding('${id}', true)">Max</button></div>`;
-        }
-        for (let id in state.upgrades) {
-            const u = state.upgrades[id];
-            if (!u.owned) html += `<div style="background:#fff7cc; border:1px solid #000; margin:5px 0; padding:5px; font-size:10px;"><b>${u.name}</b> (${format(u.cost)})<br>${u.desc}<br><button onclick="buyUpgrade('${id}')">Buy</button></div>`;
-        }
-        document.getElementById('shop').innerHTML = html;
-    };
+income+=state.buildings.cursor.count*state.buildings.cursor.income;
 
-    document.getElementById('mainClick').onclick = (e) => {
-        let val = state.clickValue;
-        if (state.upgrades.click1.owned) val *= 2;
-        if (state.upgrades.click2.owned) val *= 3;
-        if (state.upgrades.click3.owned) val *= 5;
-        if (state.upgrades.click4.owned) val *= 10;
-        if (state.upgrades.click6.owned) val *= 100;
-        if (state.upgrades.click5.owned) val += (getTotalIncome() * 0.01);
-        if (state.upgrades.click7.owned) val += (getTotalIncome() * 0.05);
-        state.points += val; state.totalPoints += val;
-        spawnEffect(`+${format(val)}`, e.clientX, e.clientY);
-        updateUI();
-    };
+income+=state.buildings.cpu.count*
+state.buildings.cpu.income*
+(state.upgrades.auto4.owned?3:1);
 
-    document.getElementById('prestigeBtn').onclick = window.prestige;
-    document.getElementById('wipeBtn').onclick = () => { if(confirm("WIPE?")) { state = JSON.parse(JSON.stringify(initialState)); updateUI(); } };
-    document.getElementById('closeGame').onclick = () => gameDiv.remove();
+income+=state.buildings.server.count*
+state.buildings.server.income*
+(state.upgrades.auto2.owned?2:1);
 
-    loadGame();
-    setInterval(() => { state.points += getTotalIncome()/10; state.totalPoints += getTotalIncome()/10; updateUI(); }, 100);
-    setInterval(saveGame, 10000);
-    updateUI();
+income+=state.buildings.datacenter.count*state.buildings.datacenter.income;
+income+=state.buildings.mainframe.count*state.buildings.mainframe.income;
+income+=state.buildings.quantum.count*state.buildings.quantum.income;
+
+income+=state.buildings.satellite.count*
+state.buildings.satellite.income*
+(state.upgrades.auto6.owned?3:1);
+
+income+=state.buildings.dyson.count*state.buildings.dyson.income;
+
+if(state.upgrades.auto3.owned)income*=1.5;
+if(state.upgrades.auto5.owned)income*=2;
+if(state.upgrades.auto7.owned)income*=10;
+
+return income*(1+state.prestigeCurrency*0.1);
+}
+
+const gameDiv=document.createElement("div");
+
+gameDiv.style.cssText=`
+position:fixed;
+top:20px;
+right:20px;
+width:340px;
+background:#eee;
+padding:15px;
+border:4px solid #000;
+box-shadow:8px 8px 0 #000;
+font-family:monospace;
+z-index:9999;
+`;
+
+gameDiv.innerHTML=`
+
+<div style="display:flex;justify-content:space-between">
+<b>CORE LOOP</b>
+<button id="closeGame">X</button>
+</div>
+
+<div id="score" style="font-size:28px;text-align:center;margin:10px 0;">0</div>
+
+<div id="pps" style="text-align:center;font-size:12px;margin-bottom:10px;">
+Income:0/s
+</div>
+
+<button id="mainClick"
+style="width:100%;padding:15px;background:#4e9af1;border:3px solid #000;margin-bottom:10px;">
+CLICK
+</button>
+
+<div id="shop" style="max-height:400px;overflow:auto"></div>
+
+<button id="wipeBtn" style="margin-top:10px;width:100%">
+Wipe Save
+</button>
+`;
+
+document.body.appendChild(gameDiv);
+
+window.buyBuilding=function(id){
+
+const b=state.buildings[id];
+const cost=getCost(b.baseCost,b.count);
+
+if(state.points>=cost){
+
+state.points-=cost;
+b.count++;
+
+updateUI();
+}
+
+}
+
+window.buyUpgrade=function(id){
+
+const u=state.upgrades[id];
+
+if(state.points>=u.cost && !u.owned){
+
+state.points-=u.cost;
+u.owned=true;
+
+updateUI();
+}
+
+}
+
+function updateUI(){
+
+document.getElementById("score").innerText=format(state.points);
+
+document.getElementById("pps").innerText=
+"Income: "+format(getTotalIncome())+"/s";
+
+let html="";
+
+for(let id in state.buildings){
+
+const b=state.buildings[id];
+
+html+=`
+<div style="border-bottom:1px solid #ccc;padding:5px 0;">
+<b>${b.name}</b> [${b.count}]<br>
+Cost: ${format(getCost(b.baseCost,b.count))}
+<button onclick="buyBuilding('${id}')">Buy</button>
+</div>
+`;
+
+}
+
+for(let id in state.upgrades){
+
+const u=state.upgrades[id];
+
+if(!u.owned){
+
+html+=`
+<div style="background:#fff7cc;border:1px solid #000;margin:5px 0;padding:5px;font-size:12px;">
+<b>${u.name}</b> (${format(u.cost)})<br>
+${u.desc}<br>
+<button onclick="buyUpgrade('${id}')">Buy</button>
+</div>
+`;
+
+}
+
+}
+
+document.getElementById("shop").innerHTML=html;
+
+}
+
+document.getElementById("mainClick").onclick=function(){
+
+let val=state.clickValue;
+
+if(state.upgrades.click1.owned)val*=2;
+if(state.upgrades.click2.owned)val*=3;
+if(state.upgrades.click3.owned)val*=5;
+if(state.upgrades.click4.owned)val*=10;
+if(state.upgrades.click6.owned)val*=100;
+
+state.points+=val;
+state.totalPoints+=val;
+
+updateUI();
+};
+
+document.getElementById("wipeBtn").onclick=function(){
+
+if(confirm("Reset save?")){
+state=JSON.parse(JSON.stringify(initialState));
+updateUI();
+}
+
+};
+
+document.getElementById("closeGame").onclick=function(){
+gameDiv.remove();
+};
+
+loadGame();
+
+setInterval(function(){
+
+state.points+=getTotalIncome()/10;
+state.totalPoints+=getTotalIncome()/10;
+
+updateUI();
+
+},100);
+
+setInterval(saveGame,10000);
+
+updateUI();
+
 })();
+}
 </script>
 
 </body>
